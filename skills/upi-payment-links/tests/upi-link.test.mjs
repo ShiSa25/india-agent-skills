@@ -165,6 +165,19 @@ describe('limits and modes', () => {
     assert.equal(future.valid, true);
     assert.ok(future.warnings.some((warning) => warning.includes('future use')));
   });
+
+  test('a name inherited from Object.prototype is not a mode', () => {
+    for (const mode of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+      const built = buildUpiLink({ pa: 'shop@okbank', pn: 'Shop', mode });
+      assert.equal(built.valid, false, mode);
+      assert.equal(built.link, '', mode);
+      assert.ok(built.errors.some((error) => error.startsWith('mode must be one of')), mode);
+    }
+    const parsed = parseUpiLink('upi://pay?pa=shop@okbank&pn=Shop&cu=INR&mode=constructor');
+    assert.equal(parsed.valid, false);
+    assert.ok(parsed.errors.some((error) => error.startsWith('mode must be one of')));
+    assert.equal(buildUpiLink({ pa: 'shop@okbank', pn: 'Shop', mode: '01' }).valid, true);
+  });
 });
 
 describe('parsing and edge cases', () => {
@@ -203,6 +216,17 @@ describe('parsing and edge cases', () => {
     const sign = buildUpiLink({ pa: 'shop@okbank', pn: 'Shop', sign: 'abc' });
     assert.equal(sign.valid, false);
     assert.ok(sign.errors.some((error) => error.includes('out of scope')));
+  });
+
+  test('a __proto__ parameter in a link is an unknown field', () => {
+    const proto = parseUpiLink('upi://pay?pa=shop@okbank&pn=Shop&cu=INR&mode=00&__proto__=x');
+    assert.equal(proto.valid, false);
+    assert.equal(proto.link, '');
+    assert.ok(proto.errors.includes('Unknown field __proto__.'));
+    const twice = parseUpiLink('upi://pay?pa=shop@okbank&pn=Shop&__proto__=x&__proto__=y');
+    assert.ok(twice.errors.includes('Duplicate parameter __proto__.'));
+    const other = parseUpiLink('upi://pay?pa=shop@okbank&pn=Shop&cu=INR&mode=00&foo=x');
+    assert.ok(other.errors.includes('Unknown field foo.'));
   });
 
   test('amount edges, url, mam, and VPA shape', () => {

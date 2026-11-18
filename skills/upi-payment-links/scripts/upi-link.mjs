@@ -192,7 +192,7 @@ function assemble(input, { fromParse, parseNotes }) {
   }
 
   if (raw.mode !== undefined) {
-    const label = modes.value[raw.mode];
+    const label = Object.hasOwn(modes.value, raw.mode) ? modes.value[raw.mode] : undefined;
     if (!label) errors.push(`mode must be one of ${Object.keys(modes.value).join(', ')}.`);
     else if (label === 'future') warnings.push(`mode ${raw.mode} is marked future use in v1.6.`);
   } else {
@@ -350,7 +350,7 @@ function extractLink(link) {
   if (match[1] !== 'upi' || match[2] !== 'pay') warnings.push('Scheme was normalised to upi://pay.');
   const query = match[3] ?? '';
   if (query.includes('#') || query.includes('?')) return { errors: ['The link has an extra ? or a fragment.'], warnings, params: {} };
-  const params = {};
+  const params = Object.create(null);
   let signed = false;
   let hadOrgid = false;
   let hadCu = false;
