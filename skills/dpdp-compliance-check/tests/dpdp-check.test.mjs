@@ -102,6 +102,42 @@ describe('scanner', () => {
     assert.ok(injected.findings.some((finding) => finding.kind === 'aadhaar' || finding.name.toLowerCase().includes('aadhaar')));
   });
 
+  test('a Prisma field with an attribute that has arguments is scanned', () => {
+    const result = checkDpdp({
+      asOf: AS_OF,
+      kind: 'prisma',
+      source: `model User {
+        id Int @id @default(autoincrement())
+        companyName String @db.VarChar(120)
+        aadhaarNumber String @db.VarChar(12)
+        phone String? @default("")
+        createdAt DateTime @default(now())
+        @@index([companyName])
+      }`,
+    });
+    assert.equal(result.valid, false);
+    const aadhaar = result.findings.find((finding) => finding.name === 'aadhaarNumber');
+    assert.equal(aadhaar.severity, 'high');
+    assert.equal(aadhaar.where, 'prisma');
+    assert.equal(aadhaar.line, 4);
+    assert.equal(result.findings.find((finding) => finding.name === 'phone').kind, 'phone');
+    assert.deepEqual(result.findings.map((finding) => finding.name).sort(), ['aadhaarNumber', 'phone']);
+
+    const notPrisma = checkDpdp({
+      asOf: AS_OF,
+      kind: 'prisma',
+      source: `type User = {
+        email: string;
+        panOf(value: string): string;
+      };
+      CREATE TABLE users (
+        aadhaar_number VARCHAR(12),
+        email VARCHAR(255) DEFAULT 'ops@example.com'
+      );`,
+    });
+    assert.deepEqual(notPrisma.findings, []);
+  });
+
   test('SQL, TypeScript, and a column list', () => {
     const sql = checkDpdp({
       asOf: AS_OF,
