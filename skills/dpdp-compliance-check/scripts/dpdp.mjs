@@ -267,7 +267,9 @@ function prismaNames(source) {
   source.split('\n').forEach((line, index) => {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('@@') || trimmed.startsWith('@')) return;
-    if (trimmed.includes(':') || trimmed.includes('(')) return;
+    const at = trimmed.indexOf('@');
+    const declaration = at === -1 ? trimmed : trimmed.slice(0, at);
+    if (declaration.includes(':') || declaration.includes('(')) return;
     const name = leadingIdent(trimmed);
     if (!name || SKIP_NAME.has(name.toLowerCase())) return;
     const rest = trimmed.slice(name.length).trim();
